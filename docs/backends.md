@@ -331,7 +331,20 @@ pass `None` (`null` in TypeScript) to wait for ever.
 
 **`HydraDBStore`** takes its token bare or in the second slot of a pair.
 See [Run HydraDB locally](quickstart.md#run-hydradb-locally) for the address
-and token setup. On initialization, a server that reports a HydraDB version
+and token setup.
+
+`tenant` (and an optional `sub_tenant`) puts the graph in that HydraDB tenant
+scope, a separate graph inside the node, so a large tenant's reads never scan
+another tenant's nodes. The store connects to the scoped database
+`{database}.scope1.{tenant}.{sub_tenant}`, each id as URL-safe base64 without
+padding and `_` for no sub-tenant, the name HydraDB itself builds. A tenant
+that is empty or holds a control character, a `sub_tenant` without a `tenant`,
+or a name over 255 bytes raises `ValidationError` naming the option.
+
+```python
+HydraDBStore("bolt://127.0.0.1:7687", auth=("neo4j", "<token>"), tenant="acme")  # default.scope1.YWNtZQ._
+# TypeScript: new HydraDBStore("bolt://127.0.0.1:7687", { auth: ["neo4j", "<token>"], tenant: "acme" })
+``` On initialization, a server that reports a HydraDB version
 below 0.5.0 raises [`unsupported_store_version`](errors.md#unsupported_store_version).
 If the server does not report a recognizable HydraDB version, the connection
 probe still runs.
